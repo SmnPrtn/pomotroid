@@ -1,60 +1,85 @@
 <template>
   <div id="app">
-    <!-- Bestehender Timer Content -->
-    <transition name="slide">
-      <div v-if="currentView === 'timer'" class="timer-view">
-        <!-- HIER IST DER BESTEHENDE TIMER CODE -->
-        <!-- Füge diesen Todo-Button irgendwo im Timer-Bereich hinzu: -->
-        <button @click="showTodoList" class="todo-toggle-btn">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M9 11l3 3L22 4"></path>
-            <path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"></path>
-          </svg>
-        </button>
-      </div>
+    <app-titlebar @toggle-todo="toggleTodoList" :todo-visible="currentView === 'todo'" />
+    <transition name="slide-left" mode="out-in">
+      <app-drawer v-if="drawerOpen" />
     </transition>
-
-    <!-- Neue Todo-Liste View -->
-    <transition name="slide">
-      <todo-list v-if="currentView === 'todo'" @close="showTimer" />
+    <transition name="fade" mode="out-in">
+      <app-timer v-if="currentView === 'timer'" key="timer" />
+      <todo-list v-else-if="currentView === 'todo'" key="todo" @close="showTimer" />
     </transition>
+    <app-notification-win v-if="os === 'win32' && notifications" />
+    <app-notification v-else-if="os !== 'win32' && notifications" />
   </div>
 </template>
 
 <script>
-// Importiere die neue TodoList Komponente
-import TodoList from './components/TodoList.vue'
+import appDrawer from '@/components/drawer/Drawer'
+import appNotification from '@/components/notification/Notification'
+import appNotificationWin from '@/components/notification/Notification-win'
+import appTimer from '@/components/timer/Timer'
+import appTitlebar from '@/components/Titlebar'
+import TodoList from '@/components/ToDoList'
+import themer from '@/utils/Themer'
 
 export default {
-  name: 'App',
+  name: 'pomotroid',
+
   components: {
-    TodoList,
-    // ... andere bestehende Komponenten
+    appDrawer,
+    appNotification,
+    appNotificationWin,
+    appTimer,
+    appTitlebar,
+    TodoList
   },
+
   data() {
     return {
-      currentView: 'timer', // Neue data property
-      // ... andere bestehende data properties
+      currentView: 'timer'
     }
   },
-  methods: {
-    showTodoList() {
-      this.currentView = 'todo'
+
+  computed: {
+    drawerOpen() {
+      return this.$store.getters.drawerOpen
     },
+
+    alwaysOnTop() {
+      return this.$store.getters.alwaysOnTop
+    },
+
+    notifications() {
+      return this.$store.getters.notifications
+    },
+
+    os() {
+      return this.$store.getters.os
+    },
+
+    theme() {
+      return this.$store.getters.theme
+    }
+  },
+
+  methods: {
+    toggleTodoList() {
+      this.currentView = this.currentView === 'timer' ? 'todo' : 'timer'
+    },
+
     showTimer() {
       this.currentView = 'timer'
-    },
-    // ... andere bestehende methods
+    }
   },
+
+  created() {
+    if (!this.theme || this.theme === 'pomotroid') return
+    themer.apply(this.theme)
+  },
+
   mounted() {
-    // Keyboard shortcuts
-    window.addEventListener('keydown', (e) => {
-      // Pfeil rechts zeigt Todo-Liste
-      if (e.key === 'ArrowRight' && this.currentView === 'timer') {
-        this.showTodoList()
-      }
-      // Pfeil links oder Escape geht zurück zum Timer
-      else if ((e.key === 'ArrowLeft' || e.key === 'Escape') && this.currentView === 'todo') {
+    window.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && this.currentView === 'todo') {
         this.showTimer()
       }
     })
@@ -62,48 +87,11 @@ export default {
 }
 </script>
 
-<style>
-/* Füge diese Styles zu deinem bestehenden Style-Block hinzu */
-
-.todo-toggle-btn {
-  position: absolute;
-  top: 1rem;
-  right: 1rem;
-  background: var(--color-background-light, rgba(255, 255, 255, 0.1));
-  border: 1px solid var(--color-border, rgba(255, 255, 255, 0.2));
-  border-radius: 4px;
-  padding: 0.5rem;
-  color: var(--color-foreground, #ecf0f1);
-  cursor: pointer;
-  transition: all 0.2s;
-  z-index: 10;
-}
-
-.todo-toggle-btn:hover {
-  background: var(--color-background-lighter, rgba(255, 255, 255, 0.2));
-  transform: scale(1.05);
-}
-
-/* Slide Transitions für View-Wechsel */
-.slide-enter-active,
-.slide-leave-active {
-  transition: transform 0.3s ease;
-  position: absolute;
-  width: 100%;
-  height: 100%;
-}
-
-.slide-enter {
-  transform: translateX(100%);
-}
-
-.slide-leave-to {
-  transform: translateX(-100%);
-}
-
-.timer-view {
+<style lang="scss">
+#app {
+  animation: fade-in 0.5s ease forwards;
   position: relative;
-  width: 100%;
-  height: 100%;
+  overflow: hidden;
+  height: 100vh;
 }
 </style>

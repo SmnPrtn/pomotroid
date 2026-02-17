@@ -16,9 +16,33 @@
     <h1 class="Title">Pomotroid</h1>
 
     <div class="Icon-group" style="position: absolute; top: 0; right: 0;">
+      <!-- todo list toggle -->
+      <div
+        class="Icon-wrapper Icon-wrapper--titlebar"
+        style="padding: 18px 9px 18px 18px"
+        :title="todoVisible ? 'Back to Timer' : 'Todo List'"
+        @click="$emit('toggle-todo')"
+      >
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 16 16"
+          width="14px"
+          height="14px"
+          class="Icon Icon--todo"
+        >
+          <path
+            fill="none"
+            :stroke="todoVisible ? 'var(--color-short-round)' : 'var(--color-background-lightest)'"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M2 4l2 2 4-4M2 11l2 2 4-4M10 3h5M10 13h5"
+          />
+        </svg>
+      </div>
       <div
         class="Icon-wrapper Icon-wrapper--titlebar Icon-wrapper--double--left"
-        style="padding-left: 18px"
+        style="padding-left: 9px"
         @click="winMinimize"
       >
         <!-- minimize -->
@@ -100,6 +124,13 @@
 import { ipcRenderer } from 'electron'
 
 export default {
+  props: {
+    todoVisible: {
+      type: Boolean,
+      default: false
+    }
+  },
+
   computed: {
     drawerOpen() {
       return this.$store.getters.drawerOpen
@@ -194,6 +225,9 @@ export default {
     stroke: var(--color-focus-round);
   }
   &:hover .Icon--minimize line {
+    stroke: var(--color-accent);
+  }
+  &:hover .Icon--todo path {
     stroke: var(--color-accent);
   }
 }
