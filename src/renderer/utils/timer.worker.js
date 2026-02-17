@@ -31,6 +31,7 @@ function handleCreate(min) {
   timer.addEventListener('complete', handleTimerComplete)
   timer.addEventListener('pause', handleTimerPause)
   timer.addEventListener('reset', handleTimerReset)
+  timer.addEventListener('resume', handleTimerResume)
   timer.addEventListener('start', handleTimerStart)
   timer.addEventListener('tick', handleTimerTick)
 }
@@ -67,6 +68,14 @@ function handleTimerPause() {
 
 function handleTimerReset() {
   self.postMessage({ event: 'reset' })
+}
+
+function handleTimerResume(event) {
+  self.postMessage({
+    event: 'resume',
+    elapsed: event.detail.time,
+    totalSeconds: event.detail.totalSeconds
+  })
 }
 
 function handleTimerStart(event) {

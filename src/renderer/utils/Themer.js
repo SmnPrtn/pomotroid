@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'fs'
-import { join } from 'path'
+import { join, extname } from 'path'
 import { initDirectory, userDir } from './LocalStore'
+import { logger } from './logger'
 
 /**
  * Themer provides custom application styling.
@@ -22,6 +23,10 @@ class Themer {
    */
   apply(themeName) {
     const theme = this.getTheme(themeName)
+    if (!theme) {
+      logger.error(`Theme not found: ${themeName}`)
+      return
+    }
     for (const k in theme.colors) {
       document.documentElement.style.setProperty(k, theme.colors[k])
     }
@@ -64,8 +69,13 @@ class Themer {
     directories.forEach(d => {
       const files = readdirSync(d)
       files.forEach(f => {
-        const theme = JSON.parse(readFileSync(join(d, f)))
-        this.themes.push(theme)
+        if (extname(f) !== '.json') return
+        try {
+          const theme = JSON.parse(readFileSync(join(d, f)))
+          this.themes.push(theme)
+        } catch (err) {
+          logger.error(`Failed to load theme file: ${f}`, err)
+        }
       })
     })
   }

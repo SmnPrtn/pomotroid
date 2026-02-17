@@ -2,8 +2,8 @@
   <div class="todo-container">
     <div class="todo-header">
       <h2>Todo List</h2>
-      <button @click="$emit('close')" class="close-btn">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <button @click="$emit('close')" class="close-btn" title="Back to Timer">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <line x1="18" y1="6" x2="6" y2="18"></line>
           <line x1="6" y1="6" x2="18" y2="18"></line>
         </svg>
@@ -35,14 +35,14 @@
             type="checkbox"
             :id="`todo-${todo.id}`"
             v-model="todo.completed"
-            @change="updateTodos"
+            @change="saveTodos"
             class="todo-checkbox"
           />
           <label :for="`todo-${todo.id}`" class="todo-label">
             {{ todo.text }}
           </label>
           <button @click="removeTodo(todo.id)" class="delete-btn">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <polyline points="3 6 5 6 21 6"></polyline>
               <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
             </svg>
@@ -71,6 +71,11 @@
 </template>
 
 <script>
+import { createLocalStore } from '@/utils/LocalStore'
+import { logger } from '@/utils/logger'
+
+const todoStore = createLocalStore()
+
 export default {
   name: 'TodoList',
   data() {
@@ -89,43 +94,38 @@ export default {
   },
   mounted() {
     this.loadTodos()
-    this.$refs.todoInput.focus()
+    this.$nextTick(() => {
+      if (this.$refs.todoInput) {
+        this.$refs.todoInput.focus()
+      }
+    })
   },
   methods: {
     loadTodos() {
-      // Load from electron store or localStorage
-      const stored = localStorage.getItem('pomotroid-todos')
-      if (stored) {
-        try {
-          this.todos = JSON.parse(stored)
-        } catch (e) {
-          console.error('Failed to load todos:', e)
-          this.todos = []
-        }
+      const stored = todoStore.get('todos')
+      if (stored && Array.isArray(stored)) {
+        this.todos = stored
+      } else {
+        this.todos = []
       }
     },
     saveTodos() {
-      // Save to electron store or localStorage
-      localStorage.setItem('pomotroid-todos', JSON.stringify(this.todos))
+      todoStore.set('todos', this.todos)
     },
     addTodo() {
       if (!this.newTodo.trim()) return
-      
+
       this.todos.push({
         id: Date.now(),
         text: this.newTodo.trim(),
-        completed: false,
-        createdAt: new Date().toISOString()
+        completed: false
       })
-      
+
       this.newTodo = ''
       this.saveTodos()
     },
     removeTodo(id) {
       this.todos = this.todos.filter(todo => todo.id !== id)
-      this.saveTodos()
-    },
-    updateTodos() {
       this.saveTodos()
     },
     clearCompleted() {
@@ -139,10 +139,8 @@ export default {
 <style scoped>
 .todo-container {
   width: 100%;
-  height: 100vh;
-  padding: 2rem;
-  background: var(--color-background, #2c3e50);
-  color: var(--color-foreground, #ecf0f1);
+  height: 100%;
+  padding: 16px;
   display: flex;
   flex-direction: column;
 }
@@ -151,108 +149,114 @@ export default {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 2rem;
+  margin-bottom: 12px;
 }
 
 .todo-header h2 {
-  font-size: 2rem;
+  font-size: 1.1rem;
   font-weight: 300;
+  letter-spacing: 0.05em;
   margin: 0;
 }
 
 .close-btn {
   background: none;
   border: none;
-  color: var(--color-foreground-secondary, #95a5a6);
+  color: var(--color-foreground-darker);
   cursor: pointer;
-  padding: 0.5rem;
+  padding: 4px;
   transition: color 0.2s;
+  -webkit-app-region: no-drag;
 }
 
 .close-btn:hover {
-  color: var(--color-foreground, #ecf0f1);
+  color: var(--color-foreground);
 }
 
 .todo-input-wrapper {
   display: flex;
-  gap: 1rem;
-  margin-bottom: 2rem;
+  gap: 8px;
+  margin-bottom: 12px;
 }
 
 .todo-input {
   flex: 1;
-  padding: 0.75rem;
-  background: var(--color-background-light, #34495e);
-  border: 1px solid var(--color-border, #4a5f7a);
+  padding: 8px;
+  background: var(--color-background-light);
+  border: 1px solid var(--color-background-lightest);
   border-radius: 4px;
-  color: var(--color-foreground, #ecf0f1);
-  font-size: 1rem;
+  color: var(--color-foreground);
+  font-size: 13px;
   transition: border-color 0.2s;
+  -webkit-app-region: no-drag;
 }
 
 .todo-input:focus {
   outline: none;
-  border-color: var(--color-accent, #3498db);
+  border-color: var(--color-foreground-darker);
 }
 
 .todo-input::placeholder {
-  color: var(--color-foreground-secondary, #7f8c8d);
+  color: var(--color-foreground-darkest);
 }
 
 .add-btn {
-  padding: 0.75rem 1.5rem;
-  background: var(--color-accent, #3498db);
+  padding: 8px 12px;
+  background: var(--color-background-lightest);
   border: none;
   border-radius: 4px;
-  color: white;
-  font-size: 1rem;
+  color: var(--color-foreground);
+  font-size: 13px;
   cursor: pointer;
   transition: background-color 0.2s;
+  -webkit-app-region: no-drag;
 }
 
 .add-btn:hover:not(:disabled) {
-  background: var(--color-accent-hover, #2980b9);
+  background: var(--color-foreground-darkest);
 }
 
 .add-btn:disabled {
-  opacity: 0.5;
+  opacity: 0.4;
   cursor: not-allowed;
 }
 
 .todo-list {
   flex: 1;
   overflow-y: auto;
-  margin-bottom: 1rem;
+  margin-bottom: 8px;
 }
 
 .todo-item {
   display: flex;
   align-items: center;
-  gap: 1rem;
-  padding: 1rem;
-  background: var(--color-background-light, #34495e);
+  gap: 8px;
+  padding: 8px;
+  background: var(--color-background-light);
   border-radius: 4px;
-  margin-bottom: 0.5rem;
-  transition: all 0.3s;
+  margin-bottom: 4px;
+  transition: all 0.2s;
+  -webkit-app-region: no-drag;
 }
 
 .todo-item:hover {
-  background: var(--color-background-lighter, #3d566e);
+  background: var(--color-background-lightest);
 }
 
 .todo-item.completed {
-  opacity: 0.6;
+  opacity: 0.5;
 }
 
 .todo-item.completed .todo-label {
   text-decoration: line-through;
-  color: var(--color-foreground-secondary, #7f8c8d);
+  color: var(--color-foreground-darker);
 }
 
 .todo-checkbox {
-  width: 20px;
-  height: 20px;
+  width: 16px;
+  height: 16px;
   cursor: pointer;
+  flex-shrink: 0;
 }
 
 .todo-label {
@@ -260,87 +264,95 @@ export default {
   cursor: pointer;
   user-select: none;
   word-break: break-word;
+  font-size: 13px;
 }
 
 .delete-btn {
   background: none;
   border: none;
-  color: var(--color-danger, #e74c3c);
+  color: var(--color-foreground-darkest);
   cursor: pointer;
-  padding: 0.25rem;
+  padding: 2px;
+  opacity: 0;
+  transition: opacity 0.2s, color 0.2s;
+  flex-shrink: 0;
+}
+
+.todo-item:hover .delete-btn {
   opacity: 0.7;
-  transition: opacity 0.2s;
 }
 
 .delete-btn:hover {
   opacity: 1;
+  color: var(--color-focus-round);
 }
 
 .empty-state {
   text-align: center;
-  padding: 3rem;
-  color: var(--color-foreground-secondary, #7f8c8d);
-  font-style: italic;
+  padding: 24px;
+  color: var(--color-foreground-darker);
+  font-size: 13px;
 }
 
 .todo-footer {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding-top: 1rem;
-  border-top: 1px solid var(--color-border, #4a5f7a);
+  padding-top: 8px;
+  border-top: 1px solid var(--color-background-lightest);
 }
 
 .todo-count {
-  color: var(--color-foreground-secondary, #7f8c8d);
-  font-size: 0.9rem;
+  color: var(--color-foreground-darker);
+  font-size: 12px;
 }
 
 .clear-completed {
   background: none;
   border: none;
-  color: var(--color-danger, #e74c3c);
+  color: var(--color-foreground-darker);
   cursor: pointer;
-  font-size: 0.9rem;
-  padding: 0.25rem 0.5rem;
-  transition: opacity 0.2s;
+  font-size: 12px;
+  padding: 2px 4px;
+  transition: color 0.2s;
+  -webkit-app-region: no-drag;
 }
 
 .clear-completed:hover {
-  opacity: 0.8;
+  color: var(--color-focus-round);
 }
 
 /* Transitions */
 .todo-item-enter-active,
 .todo-item-leave-active {
-  transition: all 0.3s;
+  transition: all 0.2s;
 }
 
 .todo-item-enter {
   opacity: 0;
-  transform: translateX(-30px);
+  transform: translateY(-10px);
 }
 
 .todo-item-leave-to {
   opacity: 0;
-  transform: translateX(30px);
+  transform: translateX(20px);
 }
 
 /* Scrollbar styling */
 .todo-list::-webkit-scrollbar {
-  width: 8px;
+  width: 6px;
 }
 
 .todo-list::-webkit-scrollbar-track {
-  background: var(--color-background, #2c3e50);
+  background: transparent;
 }
 
 .todo-list::-webkit-scrollbar-thumb {
-  background: var(--color-foreground-secondary, #7f8c8d);
-  border-radius: 4px;
+  background: var(--color-background-lightest);
+  border-radius: 3px;
 }
 
 .todo-list::-webkit-scrollbar-thumb:hover {
-  background: var(--color-foreground, #95a5a6);
+  background: var(--color-foreground-darkest);
 }
 </style>

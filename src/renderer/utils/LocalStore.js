@@ -86,11 +86,11 @@ export default class LocalStore {
    */
   set(key, val) {
     this.data[key] = val
-    fs.writeFileSync(this.path, JSON.stringify(this.data), err => {
-      if (err) {
-        logger.error(err)
-      }
-    })
+    try {
+      fs.writeFileSync(this.path, JSON.stringify(this.data))
+    } catch (err) {
+      logger.error(err)
+    }
   }
 }
 
@@ -144,7 +144,7 @@ export function userDir() {
   try {
     path = (electron.app || electron.remote.app).getPath('userData')
   } catch (error) {
-    logger.errror('failed to get user direoctory', error)
+    logger.error('failed to get user directory', error)
   }
   return path
 }

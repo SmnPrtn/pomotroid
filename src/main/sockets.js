@@ -29,7 +29,13 @@ ipcMain.on(ROUND_CHANGE, (_event, round) => {
  * @param {string} data - The raw data sent to the websocket
  */
 export const handleMessage = (ws, data) => {
-  const parsedData = JSON.parse(data)
+  let parsedData
+  try {
+    parsedData = JSON.parse(data)
+  } catch (err) {
+    logger.error('Failed to parse WebSocket message', err)
+    return
+  }
 
   switch (parsedData.event) {
     case GET_STATE:

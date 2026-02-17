@@ -103,6 +103,7 @@ export default {
       } else if (this.currentRound === 'long-break') {
         return 'Long Break'
       }
+      return 'Focus'
     },
 
     dialClass() {
@@ -113,6 +114,7 @@ export default {
       } else if (this.currentRound === 'long-break') {
         return 'Dial-fill--longBreak'
       }
+      return 'Dial-fill--work'
     }
   },
 

@@ -47,7 +47,19 @@ export default class Timer extends EventTarget {
 
   resume() {
     if (!this.timerInt) {
-      this.start()
+      this.timerInt = setInterval(() => {
+        this.time += 1
+        if (this.time >= this.totalSeconds) {
+          this.pause()
+          this.dispatchEvent(this._complete)
+        } else {
+          this.dispatchEvent(
+            new CustomEvent('tick', {
+              detail: { time: this.time, totalSeconds: this.totalSeconds }
+            })
+          )
+        }
+      }, 1000)
       this.dispatchEvent(
         new CustomEvent('resume', {
           detail: { time: this.time, totalSeconds: this.totalSeconds }

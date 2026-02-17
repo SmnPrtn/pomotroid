@@ -163,6 +163,7 @@ export default {
       } else if (this.currentRound === 'long-break') {
         return 'long break'
       }
+      return 'focus round'
     },
 
     timeLongBreak() {
@@ -296,7 +297,7 @@ export default {
     resetTimer() {
       if (!this.timerWorker) return
       this.timerWorker.postMessage({ event: 'reset' })
-      this.timerActive = !this.timerActive
+      this.timerActive = false
       this.timerStarted = false
     },
 
@@ -315,6 +316,8 @@ export default {
     toggleTimer() {
       if (this.timerActive) {
         this.pauseTimer()
+      } else if (this.timerStarted) {
+        this.resumeTimer()
       } else {
         this.startTimer()
       }
@@ -327,7 +330,7 @@ export default {
 
     this.initTimer()
 
-    EventBus.$on('timer-init', opts => {
+    this._onTimerInit = opts => {
       // clear previous timers
       this.resetTimer()
       this.initTimer()
@@ -338,38 +341,52 @@ export default {
       } else {
         this.timerActive = false
       }
-    })
+    }
+    EventBus.$on('timer-init', this._onTimerInit)
 
-    EventBus.$on('call-timer-reset', () => {
+    this._onTimerReset = () => {
       this.resetTimer()
       logger.info(`${this.currentRoundDisplay} round reset`)
-    })
+    }
+    EventBus.$on('call-timer-reset', this._onTimerReset)
 
-    EventBus.$on('call-timer-toggle', () => {
+    this._onTimerToggle = () => {
       logger.info(`${this.currentRoundDisplay} toggle`)
       this.toggleTimer()
-    })
+    }
+    EventBus.$on('call-timer-toggle', this._onTimerToggle)
 
-    EventBus.$on('call-timer-skip', () => {
+    this._onTimerSkip = () => {
       EventBus.$emit('timer-completed')
-    })
+    }
+    EventBus.$on('call-timer-skip', this._onTimerSkip)
 
-    ipcRenderer.on('event-bus', (event, arg) => {
-      // Event Bus events from main
+    this._onEventBus = (event, arg) => {
       logger.info(`event-bus ${arg}`)
       EventBus.$emit(arg)
-    })
+    }
+    ipcRenderer.on('event-bus', this._onEventBus)
 
     // Bind event listener to Space key
-    window.addEventListener(
-      'keypress',
-      e => {
-        if (e.code === 'Space') {
-          this.toggleTimer()
-        }
-      },
-      true
-    )
+    this._onKeypress = e => {
+      if (e.code === 'Space') {
+        this.toggleTimer()
+      }
+    }
+    window.addEventListener('keypress', this._onKeypress, true)
+  },
+
+  beforeDestroy() {
+    EventBus.$off('timer-init', this._onTimerInit)
+    EventBus.$off('call-timer-reset', this._onTimerReset)
+    EventBus.$off('call-timer-toggle', this._onTimerToggle)
+    EventBus.$off('call-timer-skip', this._onTimerSkip)
+    ipcRenderer.removeListener('event-bus', this._onEventBus)
+    window.removeEventListener('keypress', this._onKeypress, true)
+    if (this.timerWorker) {
+      this.timerWorker.removeEventListener('message', this.handleMessage)
+      this.timerWorker.terminate()
+    }
   }
 }
 </script>

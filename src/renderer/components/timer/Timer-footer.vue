@@ -168,14 +168,13 @@ export default {
      * falls within a range containing the volume slider.
      */
     volumeSliderTimeout() {
-      setInterval(() => {
-        if (
+      this._volumeSliderInterval = setInterval(() => {
+        const inRange =
           this.currentMousePosition.x >= 305 &&
           this.currentMousePosition.x <= 355 &&
           this.currentMousePosition.y >= 305 &&
           this.currentMousePosition.y <= 455
-        ) {
-        } else {
+        if (!inRange) {
           this.volumeSliderHidden = true
         }
       }, 6000)
@@ -188,11 +187,11 @@ export default {
     toggleMute() {
       // set volume to zero if not muted
       // otherwise set to 100 (default)
-      if (this.localVolume === '0') {
-        this.localVolume = '100'
+      if (parseInt(this.localVolume) === 0) {
+        this.localVolume = 100
         this.$store.dispatch('setVolume', 100)
       } else {
-        this.localVolume = '0'
+        this.localVolume = 0
         this.$store.dispatch('setVolume', 0)
       }
     },
@@ -207,10 +206,18 @@ export default {
     this.volumeSliderTimeout()
 
     // record last mouse position for volume slider timeout
-    window.addEventListener('mousemove', e => {
+    this._onMouseMove = e => {
       this.currentMousePosition.x = e.clientX
       this.currentMousePosition.y = e.clientY
-    })
+    }
+    window.addEventListener('mousemove', this._onMouseMove)
+  },
+
+  beforeDestroy() {
+    if (this._volumeSliderInterval) {
+      clearInterval(this._volumeSliderInterval)
+    }
+    window.removeEventListener('mousemove', this._onMouseMove)
   }
 }
 </script>
